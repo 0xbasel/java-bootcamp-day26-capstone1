@@ -60,20 +60,4 @@ public class ProductController {
 
         return ResponseEntity.status(400).body(new ApiResponse("Product not found with that ID"));
     }
-
-    @GetMapping("/delivery/{productId}/{quantity}")
-    public ResponseEntity<?> getDeliveryFee(@PathVariable String productId, @PathVariable int quantity) {
-        double amountLeft = productService.getAmountForFreeDelivery(productId, quantity);
-        if (amountLeft == -1) {
-            return ResponseEntity.status(400).body(new ApiResponse("Product not found with that ID"));
-        }
-        if (amountLeft == -2) {
-            return ResponseEntity.status(400).body(new ApiResponse("Quantity must be more than 0"));
-        }
-        if (amountLeft == 0) {
-            return ResponseEntity.status(200).body(new ApiResponse("Delivery is free"));
-        }
-
-        return ResponseEntity.status(200).body(new ApiResponse("Delivery fee is 25, add " + amountLeft + " more to get free delivery"));
-    }
 }

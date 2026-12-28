@@ -77,27 +77,4 @@ public class ProductService {
         }
         return null;
     }
-
-    /*
-    -2 => quantity is not positive
-    -1 => product not found
-    0 => delivery is free
-    more than 0 => the amount left to get free delivery
-     */
-    public double getAmountForFreeDelivery(String productId, int quantity) {
-        Product product = getProductById(productId);
-        if (product == null) {
-            return -1;
-        }
-
-        if (quantity <= 0) {
-            return -2;
-        }
-
-        double total = product.getPrice() * quantity;
-        if (total >= 200) {
-            return 0;
-        }
-        return 200 - total;
-    }
 }

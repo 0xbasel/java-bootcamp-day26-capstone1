@@ -43,11 +43,11 @@ Each of `/product`, `/category`, `/merchant`, `/merchant-stock` and `/user` has:
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/product/delivery/{productId}/{quantity}` | Delivery fee, free for orders of 200 or more |
-| PUT | `/user/gift-card/{senderId}/{receiverId}/{amount}` | Send balance to another user |
-| PUT | `/user/reload/{userId}/{amount}` | Reload balance, 5% bonus for 100 or more |
-| PUT | `/user/refund/{userId}/{productId}/{merchantId}` | Refund a bought product |
-| PUT | `/user/exchange/{userId}/{oldProductId}/{newProductId}/{merchantId}` | Exchange a bought product for another one |
+| PUT | `/user/return/{userId}/{productId}/{merchantId}` | Return a bought product and get back the price paid |
+| GET | `/user/order-summary/{userId}` | Bought products with quantity, price paid and total |
+| PUT | `/user/review/{userId}/{productId}/{rating}` | Rate a bought product from 1 to 5, once per user |
+| PUT | `/user/send-balance/{senderId}/{receiverId}/{amount}` | Send balance to another user |
+| PUT | `/merchant-stock/transfer/{productId}/{fromMerchantId}/{toMerchantId}/{amount}` | Move stock between merchants, the sender keeps at least 11 |
 
 ## Example
 

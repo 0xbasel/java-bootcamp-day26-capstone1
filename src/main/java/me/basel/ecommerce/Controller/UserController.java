@@ -9,6 +9,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.validation.Errors;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/v1/ecommerce/user")
 @RequiredArgsConstructor
@@ -74,53 +76,50 @@ public class UserController {
         };
     }
 
-    @PutMapping("/gift-card/{senderId}/{receiverId}/{amount}")
-    public ResponseEntity<?> sendGiftCard(@PathVariable String senderId, @PathVariable String receiverId, @PathVariable double amount) {
-        int status = userService.sendGiftCard(senderId, receiverId, amount);
+    @PutMapping("/send-balance/{senderId}/{receiverId}/{amount}")
+    public ResponseEntity<?> sendBalance(@PathVariable String senderId, @PathVariable String receiverId, @PathVariable double amount) {
+        int status = userService.sendBalance(senderId, receiverId, amount);
         return switch (status) {
-            case -5 -> ResponseEntity.status(400).body(new ApiResponse("Sender balance is less than the gift card amount"));
+            case -5 -> ResponseEntity.status(400).body(new ApiResponse("Sender balance is less than the amount"));
             case -4 -> ResponseEntity.status(400).body(new ApiResponse("Amount must be more than 0"));
-            case -3 -> ResponseEntity.status(400).body(new ApiResponse("Cannot send a gift card to yourself"));
+            case -3 -> ResponseEntity.status(400).body(new ApiResponse("Cannot send balance to yourself"));
             case -2 -> ResponseEntity.status(400).body(new ApiResponse("Receiver not found with that ID"));
             case -1 -> ResponseEntity.status(400).body(new ApiResponse("Sender not found with that ID"));
-            default -> ResponseEntity.status(200).body(new ApiResponse("Gift card sent successfully"));
+            default -> ResponseEntity.status(200).body(new ApiResponse("Balance sent successfully"));
         };
     }
 
-    @PutMapping("/reload/{userId}/{amount}")
-    public ResponseEntity<?> reloadBalance(@PathVariable String userId, @PathVariable double amount) {
-        int status = userService.reloadBalance(userId, amount);
-        return switch (status) {
-            case -2 -> ResponseEntity.status(400).body(new ApiResponse("Amount must be more than 0"));
-            case -1 -> ResponseEntity.status(400).body(new ApiResponse("User not found with that ID"));
-            case 2 -> ResponseEntity.status(200).body(new ApiResponse("Balance reloaded with a 5% bonus"));
-            default -> ResponseEntity.status(200).body(new ApiResponse("Balance reloaded successfully"));
-        };
-    }
-
-    @PutMapping("/refund/{userId}/{productId}/{merchantId}")
-    public ResponseEntity<?> refundProduct(@PathVariable String userId, @PathVariable String productId, @PathVariable String merchantId) {
-        int status = userService.refundProduct(userId, productId, merchantId);
+    @PutMapping("/return/{userId}/{productId}/{merchantId}")
+    public ResponseEntity<?> returnProduct(@PathVariable String userId, @PathVariable String productId, @PathVariable String merchantId) {
+        int status = userService.returnProduct(userId, productId, merchantId);
         return switch (status) {
             case -3 -> ResponseEntity.status(400).body(new ApiResponse("Merchant no longer has a stock for this product"));
             case -2 -> ResponseEntity.status(400).body(new ApiResponse("User did not buy this product from this merchant"));
             case -1 -> ResponseEntity.status(400).body(new ApiResponse("User not found with that ID"));
-            default -> ResponseEntity.status(200).body(new ApiResponse("Product refunded successfully"));
+            default -> ResponseEntity.status(200).body(new ApiResponse("Product returned successfully"));
         };
     }
 
-    @PutMapping("/exchange/{userId}/{oldProductId}/{newProductId}/{merchantId}")
-    public ResponseEntity<?> exchangeProduct(@PathVariable String userId, @PathVariable String oldProductId, @PathVariable String newProductId, @PathVariable String merchantId) {
-        int status = userService.exchangeProduct(userId, oldProductId, newProductId, merchantId);
+    @GetMapping("/order-summary/{userId}")
+    public ResponseEntity<?> getOrderSummary(@PathVariable String userId) {
+        List<String> summary = userService.getOrderSummary(userId);
+        if (summary == null) {
+            return ResponseEntity.status(400).body(new ApiResponse("User not found with that ID"));
+        }
+
+        return ResponseEntity.status(200).body(summary);
+    }
+
+    @PutMapping("/review/{userId}/{productId}/{rating}")
+    public ResponseEntity<?> reviewProduct(@PathVariable String userId, @PathVariable String productId, @PathVariable int rating) {
+        int status = userService.reviewProduct(userId, productId, rating);
         return switch (status) {
-            case -7 -> ResponseEntity.status(400).body(new ApiResponse("Merchant no longer has a stock for the old product"));
-            case -6 -> ResponseEntity.status(400).body(new ApiResponse("Balance is not enough to pay the difference"));
-            case -5 -> ResponseEntity.status(400).body(new ApiResponse("Merchant does not have the new product in stock"));
-            case -4 -> ResponseEntity.status(400).body(new ApiResponse("New product not found with that ID"));
-            case -3 -> ResponseEntity.status(400).body(new ApiResponse("Choose a different product to exchange"));
-            case -2 -> ResponseEntity.status(400).body(new ApiResponse("User did not buy this product from this merchant"));
+            case -5 -> ResponseEntity.status(400).body(new ApiResponse("User already reviewed this product"));
+            case -4 -> ResponseEntity.status(400).body(new ApiResponse("User did not buy this product"));
+            case -3 -> ResponseEntity.status(400).body(new ApiResponse("Rating must be between 1 and 5"));
+            case -2 -> ResponseEntity.status(400).body(new ApiResponse("Product not found with that ID"));
             case -1 -> ResponseEntity.status(400).body(new ApiResponse("User not found with that ID"));
-            default -> ResponseEntity.status(200).body(new ApiResponse("Product exchanged successfully"));
+            default -> ResponseEntity.status(200).body(new ApiResponse("Review added successfully, average rating is " + userService.getAverageRating(productId)));
         };
     }
 }

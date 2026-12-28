@@ -76,4 +76,19 @@ public class MerchantStockController {
             default -> ResponseEntity.status(200).body(new ApiResponse("Stock added successfully"));
         };
     }
+
+    @PutMapping("/transfer/{productId}/{fromMerchantId}/{toMerchantId}/{amount}")
+    public ResponseEntity<?> transferStock(@PathVariable String productId, @PathVariable String fromMerchantId, @PathVariable String toMerchantId, @PathVariable int amount) {
+        int status = merchantStockService.transferStock(productId, fromMerchantId, toMerchantId, amount);
+        return switch (status) {
+            case -7 -> ResponseEntity.status(400).body(new ApiResponse("Sender must keep at least 11 in stock"));
+            case -6 -> ResponseEntity.status(400).body(new ApiResponse("Receiver does not have a stock for this product"));
+            case -5 -> ResponseEntity.status(400).body(new ApiResponse("Sender does not have a stock for this product"));
+            case -4 -> ResponseEntity.status(400).body(new ApiResponse("Amount must be more than 0"));
+            case -3 -> ResponseEntity.status(400).body(new ApiResponse("Cannot transfer stock to the same merchant"));
+            case -2 -> ResponseEntity.status(400).body(new ApiResponse("Merchant not found with that ID"));
+            case -1 -> ResponseEntity.status(400).body(new ApiResponse("Product not found with that ID"));
+            default -> ResponseEntity.status(200).body(new ApiResponse("Stock transferred successfully"));
+        };
+    }
 }

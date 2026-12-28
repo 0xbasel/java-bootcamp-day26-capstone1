@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -21,7 +22,9 @@ public class UserService {
 
     private final List<User> users = new ArrayList<>();
 
-    private final Map<String, List<Double>> paidPrices = new HashMap<>();
+    private final Map<String, List<Double>> paidPrices = new LinkedHashMap<>();
+
+    private final Map<String, Integer> ratings = new HashMap<>();
 
     public List<User> getAllUsers() {
         return users;
@@ -55,6 +58,7 @@ public class UserService {
 
         users.remove(user);
         paidPrices.keySet().removeIf(key -> key.startsWith(id + "/"));
+        ratings.keySet().removeIf(key -> key.startsWith(id + "/"));
         return true;
     }
 
@@ -116,9 +120,9 @@ public class UserService {
     -3 => sender and receiver are the same user
     -2 => receiver not found
     -1 => sender not found
-    1 => gift card sent successfully
+    1 => balance sent successfully
      */
-    public int sendGiftCard(String senderId, String receiverId, double amount) {
+    public int sendBalance(String senderId, String receiverId, double amount) {
         User sender = getUserById(senderId);
         if (sender == null) {
             return -1;
@@ -147,38 +151,12 @@ public class UserService {
     }
 
     /*
-    -2 => amount is not positive
-    -1 => user not found
-    1 => balance reloaded successfully
-    2 => balance reloaded with the bonus
-     */
-    public int reloadBalance(String userId, double amount) {
-        User user = getUserById(userId);
-        if (user == null) {
-            return -1;
-        }
-
-        if (amount <= 0) {
-            return -2;
-        }
-
-        if (amount >= 100) {
-            double bonus = amount * 5 / 100;
-            user.setBalance(user.getBalance() + amount + bonus);
-            return 2;
-        }
-
-        user.setBalance(user.getBalance() + amount);
-        return 1;
-    }
-
-    /*
     -3 => merchant no longer has a stock for this product
     -2 => user did not buy this product from this merchant
     -1 => user not found
-    1 => product refunded successfully
+    1 => product returned successfully
      */
-    public int refundProduct(String userId, String productId, String merchantId) {
+    public int returnProduct(String userId, String productId, String merchantId) {
         User user = getUserById(userId);
         if (user == null) {
             return -1;
@@ -200,49 +178,93 @@ public class UserService {
         return 1;
     }
 
+    public List<String> getOrderSummary(String userId) {
+        if (getUserById(userId) == null) {
+            return null;
+        }
+
+        List<String> summary = new ArrayList<>();
+        double total = 0;
+        for (String key : paidPrices.keySet()) {
+            List<Double> prices = paidPrices.get(key);
+            if (key.startsWith(userId + "/") && !prices.isEmpty()) {
+                double paid = 0;
+                for (double price : prices) {
+                    paid += price;
+                }
+
+                String productId = key.split("/")[1];
+                Product product = productService.getProductById(productId);
+                String name = product == null ? productId : product.getName();
+                summary.add(name + ", quantity: " + prices.size() + ", paid: " + round(paid));
+                total += paid;
+            }
+        }
+
+        summary.add("Total paid: " + round(total));
+        return summary;
+    }
+
     /*
-    -7 => merchant no longer has a stock for the old product
-    -6 => balance is not enough to pay the difference
-    -5 => new product is not in the merchant's stock
-    -4 => new product not found
-    -3 => both products are the same
-    -2 => user did not buy the old product from this merchant
+    -5 => user already reviewed this product
+    -4 => user did not buy this product
+    -3 => rating is not between 1 and 5
+    -2 => product not found
     -1 => user not found
-    1 => product exchanged successfully
+    1 => review added successfully
      */
-    public int exchangeProduct(String userId, String oldProductId, String newProductId, String merchantId) {
-        User user = getUserById(userId);
-        if (user == null) {
+    public int reviewProduct(String userId, String productId, int rating) {
+        if (getUserById(userId) == null) {
             return -1;
         }
 
-        List<Double> prices = paidPrices.get(userId + "/" + oldProductId + "/" + merchantId);
-        if (prices == null || prices.isEmpty()) {
+        if (productService.getProductById(productId) == null) {
             return -2;
         }
 
-        if (oldProductId.equals(newProductId)) {
+        if (rating < 1 || rating > 5) {
             return -3;
         }
 
-        Product newProduct = productService.getProductById(newProductId);
-        if (newProduct == null) {
+        if (!hasBought(userId, productId)) {
             return -4;
         }
 
-        MerchantStock newStock = merchantStockService.getMerchantStock(newProductId, merchantId);
-        if (merchantService.getMerchantById(merchantId) == null || newStock == null || newStock.getStock() < 1) {
+        String key = userId + "/" + productId;
+        if (ratings.containsKey(key)) {
             return -5;
         }
 
-        double paidPrice = prices.get(prices.size() - 1);
-        if (user.getBalance() + paidPrice < newProduct.getPrice()) {
-            return -6;
+        ratings.put(key, rating);
+        return 1;
+    }
+
+    public double getAverageRating(String productId) {
+        double sum = 0;
+        int count = 0;
+        for (String key : ratings.keySet()) {
+            if (key.endsWith("/" + productId)) {
+                sum += ratings.get(key);
+                count++;
+            }
         }
 
-        if (refundProduct(userId, oldProductId, merchantId) != 1) {
-            return -7;
+        if (count == 0) {
+            return 0;
         }
-        return buyProduct(userId, newProductId, merchantId);
+        return round(sum / count);
+    }
+
+    private boolean hasBought(String userId, String productId) {
+        for (String key : paidPrices.keySet()) {
+            if (key.startsWith(userId + "/" + productId + "/") && !paidPrices.get(key).isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private double round(double number) {
+        return Math.round(number * 100) / 100.0;
     }
 }
