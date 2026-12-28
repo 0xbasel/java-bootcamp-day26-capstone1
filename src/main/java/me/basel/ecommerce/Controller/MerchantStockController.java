@@ -91,4 +91,14 @@ public class MerchantStockController {
             default -> ResponseEntity.status(200).body(new ApiResponse("Stock transferred successfully"));
         };
     }
+
+    @PutMapping("/refill/{merchantId}")
+    public ResponseEntity<?> refillStock(@PathVariable String merchantId) {
+        int status = merchantStockService.refillStock(merchantId);
+        return switch (status) {
+            case -1 -> ResponseEntity.status(400).body(new ApiResponse("Merchant not found with that ID"));
+            case 0 -> ResponseEntity.status(400).body(new ApiResponse("No products are low in stock"));
+            default -> ResponseEntity.status(200).body(new ApiResponse("Products refilled: " + status));
+        };
+    }
 }

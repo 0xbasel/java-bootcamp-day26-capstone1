@@ -60,4 +60,18 @@ public class ProductController {
 
         return ResponseEntity.status(400).body(new ApiResponse("Product not found with that ID"));
     }
+
+    @GetMapping("/cheaper/{productId}")
+    public ResponseEntity<?> getCheaperProduct(@PathVariable String productId) {
+        Product cheapest = productService.getCheaperProduct(productId);
+        if (cheapest == null) {
+            return ResponseEntity.status(400).body(new ApiResponse("Product not found with that ID"));
+        }
+
+        if (cheapest.getId().equals(productId)) {
+            return ResponseEntity.status(200).body(new ApiResponse("This is already the cheapest product in its category"));
+        }
+
+        return ResponseEntity.status(200).body(new ApiResponse("Cheapest in the same category is " + cheapest.getName() + ", price: " + cheapest.getPrice()));
+    }
 }

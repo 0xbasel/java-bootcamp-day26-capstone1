@@ -5,6 +5,7 @@ import lombok.RequiredArgsConstructor;
 import me.basel.ecommerce.Api.ApiResponse;
 import me.basel.ecommerce.Model.Merchant;
 import me.basel.ecommerce.Service.MerchantService;
+import me.basel.ecommerce.Service.UserService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.Errors;
 import org.springframework.web.bind.annotation.*;
@@ -15,6 +16,7 @@ import org.springframework.web.bind.annotation.*;
 public class MerchantController {
 
     private final MerchantService merchantService;
+    private final UserService userService;
 
     @GetMapping("/get")
     public ResponseEntity<?> getAllMerchants() {
@@ -59,5 +61,15 @@ public class MerchantController {
         }
 
         return ResponseEntity.status(400).body(new ApiResponse("Merchant not found with that ID"));
+    }
+
+    @GetMapping("/earnings/{merchantId}")
+    public ResponseEntity<?> getMerchantEarnings(@PathVariable String merchantId) {
+        double earnings = userService.getMerchantEarnings(merchantId);
+        if (earnings == -1) {
+            return ResponseEntity.status(400).body(new ApiResponse("Merchant not found with that ID"));
+        }
+
+        return ResponseEntity.status(200).body(new ApiResponse("Merchant earned " + earnings + " after the 10% store fee"));
     }
 }

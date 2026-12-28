@@ -255,6 +255,28 @@ public class UserService {
         return round(sum / count);
     }
 
+    /*
+    -1 => merchant not found
+    0 or more => the merchant's sales after the 10% store fee
+     */
+    public double getMerchantEarnings(String merchantId) {
+        if (merchantService.getMerchantById(merchantId) == null) {
+            return -1;
+        }
+
+        double sales = 0;
+        for (String key : paidPrices.keySet()) {
+            if (key.endsWith("/" + merchantId)) {
+                for (double price : paidPrices.get(key)) {
+                    sales += price;
+                }
+            }
+        }
+
+        double fee = sales * 10 / 100;
+        return round(sales - fee);
+    }
+
     private boolean hasBought(String userId, String productId) {
         for (String key : paidPrices.keySet()) {
             if (key.startsWith(userId + "/" + productId + "/") && !paidPrices.get(key).isEmpty()) {

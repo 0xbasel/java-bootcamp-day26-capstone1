@@ -77,4 +77,19 @@ public class ProductService {
         }
         return null;
     }
+
+    public Product getCheaperProduct(String productId) {
+        Product product = getProductById(productId);
+        if (product == null) {
+            return null;
+        }
+
+        Product cheapest = product;
+        for (Product other : products) {
+            if (other.getCategoryId().equals(product.getCategoryId()) && other.getPrice() < cheapest.getPrice()) {
+                cheapest = other;
+            }
+        }
+        return cheapest;
+    }
 }

@@ -48,6 +48,9 @@ Each of `/product`, `/category`, `/merchant`, `/merchant-stock` and `/user` has:
 | PUT | `/user/review/{userId}/{productId}/{rating}` | Rate a bought product from 1 to 5, once per user |
 | PUT | `/user/send-balance/{senderId}/{receiverId}/{amount}` | Send balance to another user |
 | PUT | `/merchant-stock/transfer/{productId}/{fromMerchantId}/{toMerchantId}/{amount}` | Move stock between merchants, the sender keeps at least 11 |
+| GET | `/product/cheaper/{productId}` | The cheapest product in the same category |
+| GET | `/merchant/earnings/{merchantId}` | Merchant sales after a 10% store fee |
+| PUT | `/merchant-stock/refill/{merchantId}` | Refill products under 20 units back to 50 |
 
 ## Example
 

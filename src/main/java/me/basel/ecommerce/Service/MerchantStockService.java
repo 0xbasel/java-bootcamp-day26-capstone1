@@ -181,4 +181,24 @@ public class MerchantStockService {
         toStock.setStock(toStock.getStock() + amount);
         return 1;
     }
+
+    /*
+    -1 => merchant not found
+    0 => no product is low in stock
+    1 or more => number of products refilled
+     */
+    public int refillStock(String merchantId) {
+        if (merchantService.getMerchantById(merchantId) == null) {
+            return -1;
+        }
+
+        int refilled = 0;
+        for (MerchantStock merchantStock : merchantStocks) {
+            if (merchantStock.getMerchantId().equals(merchantId) && merchantStock.getStock() < 20) {
+                merchantStock.setStock(50);
+                refilled++;
+            }
+        }
+        return refilled;
+    }
 }
