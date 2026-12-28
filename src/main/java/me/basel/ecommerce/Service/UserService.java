@@ -158,7 +158,7 @@ public class UserService {
             return -1;
         }
 
-        if (!(amount > 0)) {
+        if (amount <= 0) {
             return -2;
         }
 
